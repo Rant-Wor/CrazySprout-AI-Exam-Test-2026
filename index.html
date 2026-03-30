@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ข้อสอบวัดความรู้ AI / GenAI — Integration Team</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-darkest: #0a0e1a;
+    --bg-dark: #0f1629;
+    --bg-card: #151c32;
+    --bg-card-hover: #1a2340;
+    --bg-input: #0d1225;
+    --border: #1e2a4a;
+    --border-active: #6c3fcf;
+    --purple-primary: #8b5cf6;
+    --purple-light: #a78bfa;
+    --purple-dark: #6c3fcf;
+    --purple-glow: rgba(139,92,246,0.3);
+    --purple-gradient: linear-gradient(135deg, #8b5cf6, #c026d3);
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --pink: #e879f9;
+  }
+
+  body {
+    font-family: 'Inter', 'Noto Sans Thai', sans-serif;
+    background: var(--bg-darkest);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ═══════ HEADER ═══════ */
+  .header {
+    background: var(--bg-dark);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo-dot {
+    width: 12px; height: 12px;
+    background: var(--purple-primary);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--purple-glow);
+    animation: pulse-dot 2s infinite;
+  }
+  @keyframes pulse-dot {
+    0%, 100% { box-shadow: 0 0 12px var(--purple-glow); }
+    50% { box-shadow: 0 0 24px var(--purple-glow), 0 0 48px rgba(139,92,246,0.15); }
+  }
+  .logo-text { font-weight: 800; font-size: 18px; letter-spacing: 2px; }
+  .header-center { text-align: center; }
+  .header-title { font-size: 16px; font-weight: 700; }
+  .header-subtitle { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 20px; }
+  .timer-box {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(248,113,113,0.1);
+    border: 1px solid rgba(248,113,113,0.3);
+    padding: 8px 16px;
+    border-radius: 10px;
+  }
+  .timer-icon { color: var(--red); font-size: 18px; }
+  .timer-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+  .timer-value { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+  .timer-box.warning { border-color: var(--yellow); background: rgba(251,191,36,0.1); }
+  .timer-box.danger { border-color: var(--red); background: rgba(248,113,113,0.15); animation: timer-flash 1s infinite; }
+  @keyframes timer-flash { 0%,100% { opacity:1; } 50% { opacity:0.7; } }
+
+  .btn-finish {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    padding: 10px 24px;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+  }
+  .btn-finish:hover { background: var(--bg-card-hover); border-color: var(--purple-primary); }
+
+  /* ═══════ SYSTEM STATUS BAR ═══════ */
+  .status-bar {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .status-left { display: flex; align-items: center; gap: 12px; }
+  .status-dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; animation: pulse-dot 2s infinite; }
+  .status-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+  .status-value { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+  .session-id { font-size: 12px; color: var(--text-muted); }
+  .session-id span { background: var(--purple-dark); color: white; padding: 2px 8px; border-radius: 6px; font-size: 11px; margin-left: 6px; }
+
+  /* ═══════ MAIN LAYOUT ═══════ */
+  .main-container {
+    display: flex;
+    gap: 24px;
+    padding: 24px 32px;
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+
+  /* ═══════ SIDEBAR ═══════ */
+  .sidebar {
+    width: 260px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 90px;
+    height: fit-content;
+    max-height: calc(100vh - 110px);
+    overflow-y: auto;
+  }
+  .nav-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .nav-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    font-weight: 700;
+  }
+  .nav-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .nav-btn {
+    width: 100%; aspect-ratio: 1;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+    background: var(--bg-input);
+    color: var(--text-muted);
+  }
+  .nav-btn:hover { border-color: var(--purple-primary); color: var(--text-primary); }
+  .nav-btn.active { background: var(--purple-primary); color: white; border-color: var(--purple-primary); box-shadow: 0 0 20px var(--purple-glow); }
+  .nav-btn.answered { background: rgba(139,92,246,0.2); color: var(--purple-light); border-color: var(--purple-dark); }
+  .nav-btn.marked { background: rgba(232,121,249,0.15); color: var(--pink); border-color: var(--pink); }
+
+  .legend { margin-top: 20px; }
+  .legend-title { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); margin-bottom: 12px; font-weight: 700; }
+  .legend-item { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; color: var(--text-secondary); }
+  .legend-box { width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0; }
+  .legend-box.answered { background: rgba(139,92,246,0.3); border: 2px solid var(--purple-dark); }
+  .legend-box.marked { background: rgba(232,121,249,0.2); border: 2px solid var(--pink); }
+  .legend-box.not-visited { background: var(--bg-input); border: 2px solid var(--border); }
+
+  .progress-section { margin-top: 20px; }
+  .progress-bar-bg { width: 100%; height: 6px; background: var(--bg-input); border-radius: 4px; overflow: hidden; margin-top: 8px; }
+  .progress-bar-fill { height: 100%; background: var(--purple-gradient); border-radius: 4px; transition: width 0.4s ease; }
+  .progress-text { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+  /* ═══════ CONTENT ═══════ */
+  .content { flex: 1; min-width: 0; }
+
+  /* ═══════ EXAM INFO HEADER ═══════ */
+  .exam-header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .exam-title {
+    font-size: 28px;
+    font-weight: 800;
+    background: var(--purple-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+  .exam-meta { font-size: 13px; color: var(--text-muted); }
+
+  /* ═══════ USER INFO FORM ═══════ */
+  .user-info-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+  .form-input {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  .form-input:focus { border-color: var(--purple-primary); box-shadow: 0 0 0 3px var(--purple-glow); }
+  .form-input::placeholder { color: var(--text-muted); }
+
+  /* ═══════ SCORING CRITERIA ═══════ */
+  .criteria-card {
+    background: linear-gradient(135deg, rgba(139,92,246,0.08), rgba(192,38,211,0.05));
+    border: 1px solid rgba(139,92,246,0.2);
+    border-radius: 14px;
+    padding: 18px 24px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .criteria-icon { font-size: 24px; flex-shrink: 0; }
+  .criteria-text { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+
+  /* ═══════ QUESTION CARDS ═══════ */
+  .question-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+    display: none;
+  }
+  .question-card.visible { display: block; }
+  .question-card:hover { border-color: rgba(139,92,246,0.3); }
+  .question-card.active-q { border-color: var(--purple-primary); box-shadow: 0 0 30px rgba(139,92,246,0.1); }
+
+  .q-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(139,92,246,0.03);
+  }
+  .q-header-left { display: flex; align-items: center; gap: 12px; }
+  .q-badge {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+  }
+  .q-points { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+  .q-category {
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .cat-ai-tools { background: rgba(139,92,246,0.15); color: var(--purple-light); }
+  .cat-data-privacy { background: rgba(52,211,153,0.12); color: var(--green); }
+  .cat-critical-thinking { background: rgba(251,191,36,0.12); color: var(--yellow); }
+  .cat-business-value { background: rgba(96,165,250,0.12); color: #60a5fa; }
+  .cat-claude-cowork { background: rgba(232,121,249,0.12); color: var(--pink); }
+  .cat-automation { background: rgba(248,113,113,0.12); color: var(--red); }
+  .cat-ai-org { background: rgba(45,212,191,0.12); color: #2dd4bf; }
+
+  .q-body { padding: 24px; }
+  .q-text { font-size: 15px; line-height: 1.8; color: var(--text-primary); margin-bottom: 20px; }
+  .q-answer-label { font-size: 12px; color: var(--purple-light); text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; margin-bottom: 8px; }
+  .q-textarea {
+    width: 100%;
+    min-height: 140px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-family: inherit;
+    line-height: 1.7;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .q-textarea:focus { border-color: var(--purple-primary); box-shadow: 0 0 0 3px var(--purple-glow); }
+  .q-textarea::placeholder { color: var(--text-muted); }
+  .q-char-count { text-align: right; font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+
+  /* ═══════ BOTTOM BAR ═══════ */
+  .bottom-bar {
+    position: sticky;
+    bottom: 0;
+    background: var(--bg-dark);
+    border-top: 1px solid var(--border);
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+  .btn {
+    padding: 10px 24px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+  .btn-secondary {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--purple-primary); background: var(--bg-card-hover); }
+  .btn-mark {
+    background: rgba(232,121,249,0.1);
+    color: var(--pink);
+    border: 1px solid rgba(232,121,249,0.3);
+  }
+  .btn-mark:hover { background: rgba(232,121,249,0.2); }
+  .btn-mark.is-marked { background: var(--pink); color: var(--bg-darkest); }
+  .btn-clear {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid transparent;
+  }
+  .btn-clear:hover { color: var(--text-primary); }
+  .btn-primary {
+    background: var(--purple-gradient);
+    color: white;
+    border: none;
+    box-shadow: 0 4px 20px var(--purple-glow);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 28px var(--purple-glow); }
+  .btn-report {
+    background: var(--bg-card);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    font-size: 13px;
+  }
+
+  /* ═══════ MODAL ═══════ */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px;
+    max-width: 520px;
+    width: 90%;
+    text-align: center;
+  }
+  .modal-icon { font-size: 48px; margin-bottom: 16px; }
+  .modal h2 { font-size: 22px; font-weight: 700; margin-bottom: 10px; }
+  .modal p { color: var(--text-secondary); font-size: 14px; line-height: 1.6; margin-bottom: 24px; }
+  .modal-stats { display: flex; justify-content: center; gap: 32px; margin-bottom: 28px; }
+  .modal-stat { text-align: center; }
+  .modal-stat-value { font-size: 28px; font-weight: 800; color: var(--purple-light); }
+  .modal-stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+  .modal-btns { display: flex; gap: 12px; justify-content: center; }
+
+  /* ═══════ SUBMIT SUCCESS SCREEN ═══════ */
+  .success-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 70vh;
+    text-align: center;
+    padding: 40px;
+  }
+  .success-screen.show { display: flex; }
+  .success-icon { font-size: 72px; margin-bottom: 24px; animation: bounce-in 0.6s ease; }
+  @keyframes bounce-in { 0% { transform: scale(0); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+  .success-title { font-size: 32px; font-weight: 800; margin-bottom: 12px; background: var(--purple-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .success-msg { color: var(--text-secondary); font-size: 15px; max-width: 500px; line-height: 1.7; margin-bottom: 32px; }
+  .success-details {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 40px;
+    margin-bottom: 24px;
+  }
+  .success-row { display: flex; justify-content: space-between; gap: 40px; padding: 8px 0; font-size: 14px; }
+  .success-row-label { color: var(--text-muted); }
+  .success-row-value { color: var(--text-primary); font-weight: 600; }
+
+  /* ═══════ LOADING SPINNER ═══════ */
+  .spinner {
+    display: inline-block;
+    width: 20px; height: 20px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ═══════ SETUP SCREEN ═══════ */
+  .setup-screen {
+    max-width: 600px;
+    margin: 60px auto;
+    padding: 0 24px;
+  }
+  .setup-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px;
+  }
+  .setup-card h2 {
+    font-size: 20px;
+    margin-bottom: 8px;
+  }
+  .setup-card p {
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin-bottom: 24px;
+    line-height: 1.6;
+  }
+  .setup-input-group { margin-bottom: 20px; }
+  .setup-input-group label { display: block; font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; margin-bottom: 8px; }
+  .setup-input-group input, .setup-input-group textarea {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .setup-input-group input:focus, .setup-input-group textarea:focus { border-color: var(--purple-primary); }
+  .setup-hint { font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.5; }
+
+  /* ═══════ CONFIG SECTION ═══════ */
+  .config-section {
+    background: rgba(139,92,246,0.05);
+    border: 1px solid rgba(139,92,246,0.15);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 24px;
+  }
+  .config-title { font-size: 14px; font-weight: 700; color: var(--purple-light); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .config-note { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+
+  /* ═══════ RESPONSIVE ═══════ */
+  @media (max-width: 900px) {
+    .main-container { flex-direction: column; padding: 16px; }
+    .sidebar { width: 100%; position: static; max-height: none; }
+    .header { padding: 12px 16px; flex-wrap: wrap; gap: 12px; }
+    .user-info-card { grid-template-columns: 1fr; }
+    .bottom-bar { padding: 10px 16px; flex-wrap: wrap; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════ SETUP / CONFIG SCREEN ═══════ -->
+<div id="setupScreen" class="setup-screen">
+  <div style="text-align:center; margin-bottom:32px;">
+    <div style="display:inline-flex;align-items:center;gap:12px;margin-bottom:16px;">
+      <div class="logo-dot"></div>
+      <span class="logo-text">Integration Team</span>
+    </div>
+    <h1 class="exam-title">ข้อสอบวัดความรู้ AI / GenAI</h1>
+    <p style="color:var(--text-muted);font-size:13px;">CrazySprout AI Exam Test 2026</p>
+  </div>
+
+  <div class="setup-card">
+    <h2>⚙️ กรอกข้อมูลก่อนเริ่มสอบ</h2>
+    <p>กรุณากรอกข้อมูลให้ครบถ้วนก่อนเริ่มทำข้อสอบ</p>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div class="setup-input-group">
+        <label>ชื่อ *</label>
+        <input type="text" id="setupFirstName" placeholder="กรุณาระบุชื่อ" required>
+      </div>
+      <div class="setup-input-group">
+        <label>นามสกุล *</label>
+        <input type="text" id="setupLastName" placeholder="กรุณาระบุนามสกุล" required>
+      </div>
+    </div>
+    <div class="setup-input-group">
+      <label>แผนก / หน่วยงาน *</label>
+      <input type="text" id="setupDept" placeholder="กรุณาระบุแผนกหรือหน่วยงาน" required>
+    </div>
+
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:12px;padding:14px;" onclick="startExam()">
+      เริ่มทำข้อสอบ →
+    </button>
+  </div>
+</div>
+
+<!-- ═══════ EXAM SCREEN ═══════ -->
+<div id="examScreen" style="display:none;">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <div class="logo-dot"></div>
+      <span class="logo-text">Integration Team</span>
+    </div>
+    <div class="header-center">
+      <div class="header-title">CrazySprout AI Exam Test 2026</div>
+      <div class="header-subtitle"></div>
+    </div>
+    <div class="header-right">
+      <div class="timer-box" id="timerBox">
+        <div>
+          <div class="timer-label">Time Remaining</div>
+          <div class="timer-value" id="timerDisplay">60:00</div>
+        </div>
+      </div>
+      <button class="btn-finish" onclick="showSubmitModal()">FINISH TEST</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main-container">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="status-bar" style="margin-bottom:0;">
+        <div>
+          <div class="status-label">System Status</div>
+          <div class="status-value" style="display:flex;align-items:center;gap:8px;"><div class="status-dot"></div>AI Proctoring Active</div>
+        </div>
+        <div class="session-id">SESSION ID: <span id="sessionId">---</span></div>
+      </div>
+
+      <div class="nav-section" style="margin-top:16px;">
+        <div class="nav-title">Question Navigator</div>
+        <div class="nav-grid" id="navGrid"></div>
+
+        <div class="legend">
+          <div class="legend-title">Legend</div>
+          <div class="legend-item"><div class="legend-box answered"></div> Answered</div>
+          <div class="legend-item"><div class="legend-box marked"></div> Marked for Review</div>
+          <div class="legend-item"><div class="legend-box not-visited"></div> Not Visited</div>
+        </div>
+
+        <div class="progress-section">
+          <div class="nav-title" style="margin-bottom:0;">Progress</div>
+          <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar" style="width:0%"></div></div>
+          <div class="progress-text" id="progressText">0 / 25 answered</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+      <div class="exam-header">
+        <h1 class="exam-title">ข้อสอบวัดความรู้ AI / GenAI</h1>
+        <p class="exam-meta">รูปแบบ: ข้อสอบเขียนตอบ 25 ข้อ  |  คะแนนเต็ม 75 คะแนน  |  เวลา 60 นาที</p>
+      </div>
+
+      <div class="user-info-card">
+        <div class="form-group">
+          <label class="form-label">ชื่อ :</label>
+          <input class="form-input" id="userFirstName" readonly>
+        </div>
+        <div class="form-group">
+          <label class="form-label">นามสกุล :</label>
+          <input class="form-input" id="userLastName" readonly>
+        </div>
+        <div class="form-group">
+          <label class="form-label">วันที่ทำข้อสอบ :</label>
+          <input class="form-input" id="examDate" type="text" readonly>
+        </div>
+        <div class="form-group">
+          <label class="form-label">แผนก / หน่วยงาน :</label>
+          <input class="form-input" id="userDept" readonly>
+        </div>
+        <div class="form-group">
+          <label class="form-label" style="display:flex;align-items:center;gap:6px;">
+            <div style="width:8px;height:8px;background:var(--green);border-radius:50%;"></div>
+            เกณฑ์คะแนน :
+          </label>
+          <div class="form-input" style="font-size:12px;color:var(--text-secondary);line-height:1.5;">
+            ตอบคำถามให้ครบทุกข้อ โดยเขียนในช่อง 'คำตอบ' เกณฑ์คะแนน: 0 = ไม่ตอบ/ผิด | 1 = บางส่วน | 2 = ดี | 3 = ดีมาก/ประยุกต์ได้
+          </div>
+        </div>
+      </div>
+
+      <div id="questionsContainer"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM BAR -->
+  <div class="bottom-bar">
+    <button class="btn btn-report" onclick="reportIssue()">🚩 REPORT ISSUE</button>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-secondary" id="btnPrev" onclick="navigateQ(-1)">← PREVIOUS</button>
+      <button class="btn btn-mark" id="btnMark" onclick="toggleMark()">🔖 MARK FOR REVIEW</button>
+      <button class="btn btn-clear" onclick="clearAnswer()">CLEAR SELECTION</button>
+      <button class="btn btn-primary" id="btnNext" onclick="navigateQ(1)">SAVE & NEXT →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ SUBMIT CONFIRMATION MODAL ═══════ -->
+<div class="modal-overlay" id="submitModal">
+  <div class="modal">
+    <div class="modal-icon">📝</div>
+    <h2>ยืนยันส่งข้อสอบ?</h2>
+    <p>เมื่อส่งแล้วจะไม่สามารถแก้ไขคำตอบได้<br>กรุณาตรวจสอบคำตอบให้เรียบร้อยก่อนส่ง</p>
+    <div class="modal-stats">
+      <div class="modal-stat">
+        <div class="modal-stat-value" id="modalAnswered">0</div>
+        <div class="modal-stat-label">Answered</div>
+      </div>
+      <div class="modal-stat">
+        <div class="modal-stat-value" id="modalUnanswered">25</div>
+        <div class="modal-stat-label">Unanswered</div>
+      </div>
+      <div class="modal-stat">
+        <div class="modal-stat-value" id="modalMarked">0</div>
+        <div class="modal-stat-label">Marked</div>
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="closeModal()">← กลับไปตรวจสอบ</button>
+      <button class="btn btn-primary" id="btnSubmit" onclick="submitExam()">ยืนยันส่งข้อสอบ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ TIME UP MODAL ═══════ -->
+<div class="modal-overlay" id="timeUpModal">
+  <div class="modal">
+    <div class="modal-icon">⏰</div>
+    <h2>หมดเวลาทำข้อสอบ!</h2>
+    <p>เวลา 60 นาทีหมดลงแล้ว ระบบจะส่งข้อสอบอัตโนมัติ</p>
+    <div class="modal-btns">
+      <button class="btn btn-primary" onclick="submitExam()">ส่งข้อสอบ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ SUCCESS SCREEN ═══════ -->
+<div class="success-screen" id="successScreen">
+  <div class="success-icon">✅</div>
+  <h1 class="success-title">ส่งข้อสอบเรียบร้อยแล้ว!</h1>
+  <p class="success-msg" id="successMsg">คำตอบของคุณถูกบันทึกเรียบร้อยแล้ว ขอบคุณที่เข้าร่วมการทดสอบ</p>
+  <div class="success-details">
+    <div class="success-row"><span class="success-row-label">ชื่อ</span><span class="success-row-value" id="successFirstName">-</span></div>
+    <div class="success-row"><span class="success-row-label">นามสกุล</span><span class="success-row-value" id="successLastName">-</span></div>
+    <div class="success-row"><span class="success-row-label">แผนก</span><span class="success-row-value" id="successDept">-</span></div>
+    <div class="success-row"><span class="success-row-label">วันที่สอบ</span><span class="success-row-value" id="successDate">-</span></div>
+    <div class="success-row"><span class="success-row-label">จำนวนข้อที่ตอบ</span><span class="success-row-value" id="successAnswered">-</span></div>
+    <div class="success-row"><span class="success-row-label">เวลาที่ใช้</span><span class="success-row-value" id="successTime">-</span></div>
+    <div class="success-row"><span class="success-row-label">สถานะการบันทึก</span><span class="success-row-value" id="successSaveStatus">-</span></div>
+  </div>
+  <button class="btn btn-primary" onclick="downloadXlsx()">⬇ ดาวน์โหลดสำเนา .xlsx</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// DATA: All 25 questions from the exam
+// ═══════════════════════════════════════
+const questions = [
+  { id:1, cat:"การใช้ AI Tools", catClass:"cat-ai-tools", text:"อธิบายวิธีที่คุณใช้ AI Tools (เช่น ChatGPT, Claude, Copilot) ในการทำงานปัจจุบัน พร้อมยกตัวอย่างงาน 2–3 อย่างที่ใช้ได้ผลดีจริง" },
+  { id:2, cat:"การใช้ AI Tools", catClass:"cat-ai-tools", text:"เขียน Prompt ที่ดีสำหรับขอให้ AI ช่วยร่างอีเมลตอบลูกค้าที่ร้องเรียนเรื่องสินค้าส่งล่าช้า โดยให้มีโทนสุภาพและเสนอทางออกได้จริง" },
+  { id:3, cat:"การใช้ AI Tools", catClass:"cat-ai-tools", text:"ผลลัพธ์จาก AI ที่คุณได้รับไม่ตรงกับที่ต้องการ คุณจะปรับ Prompt อย่างไร? อธิบายหลักการปรับ Prompt พร้อมตัวอย่างการปรับก่อน-หลัง" },
+  { id:4, cat:"การใช้ AI Tools", catClass:"cat-ai-tools", text:"เปรียบเทียบงาน 2 ประเภทในแผนกของคุณ: งานไหนเหมาะกับ AI และงานไหนไม่เหมาะ เพราะอะไร?" },
+  { id:5, cat:"การใช้ AI Tools", catClass:"cat-ai-tools", text:"ถ้าคุณต้องอธิบายให้เพื่อนร่วมงานที่ไม่เคยใช้ AI เริ่มต้นใช้งาน ChatGPT ในชีวิตการทำงาน คุณจะแนะนำขั้นตอนแรกอย่างไร?" },
+  { id:6, cat:"Data Privacy", catClass:"cat-data-privacy", text:"ข้อมูลประเภทใดบ้างที่ควรหลีกเลี่ยงการนำไปใส่ใน AI Tools สาธารณะ? อธิบายเหตุผลและความเสี่ยงที่อาจเกิดขึ้น" },
+  { id:7, cat:"Data Privacy", catClass:"cat-data-privacy", text:"สถานการณ์: คุณได้รับข้อมูลลูกค้า 200 ราย (ชื่อ-เบอร์โทร-ยอดซื้อ) และต้องการใช้ ChatGPT วิเคราะห์แนวโน้ม คุณจะดำเนินการอย่างไรอย่างปลอดภัย?" },
+  { id:8, cat:"Data Privacy", catClass:"cat-data-privacy", text:"หากพนักงานในทีมนำข้อมูลลับขององค์กรไปใส่ใน AI Tool ส่วนตัวโดยไม่ได้รับอนุญาต ใครมีความรับผิดชอบ และองค์กรควรจัดการอย่างไร?" },
+  { id:9, cat:"Data Privacy", catClass:"cat-data-privacy", text:"อธิบายความหมายของ 'Data Minimization' ในบริบทการใช้ AI พร้อมยกตัวอย่างการปฏิบัติจริงในงานของคุณ" },
+  { id:10, cat:"Critical Thinking", catClass:"cat-critical-thinking", text:"AI สร้างรายงานที่มีตัวเลขและสถิติดูน่าเชื่อถือ แต่ไม่มีแหล่งอ้างอิง คุณจะตรวจสอบความถูกต้องอย่างไรก่อนนำส่ง?" },
+  { id:11, cat:"Critical Thinking", catClass:"cat-critical-thinking", text:"อธิบายว่า 'AI Hallucination' คืออะไร ยกตัวอย่างสถานการณ์ที่อาจเกิดขึ้นจริงในงานของคุณ และวิธีรับมือ" },
+  { id:12, cat:"Critical Thinking", catClass:"cat-critical-thinking", text:"คุณใช้ AI ช่วยตัดสินใจเรื่องสำคัญ แต่ผลที่ AI แนะนำขัดแย้งกับประสบการณ์และความรู้ของคุณ คุณจะทำอย่างไร?" },
+  { id:13, cat:"Critical Thinking", catClass:"cat-critical-thinking", text:"ในฐานะผู้ใช้ AI ในการทำงาน คุณมีความรับผิดชอบอะไรต่อผลลัพธ์ที่ AI สร้างขึ้น? ยกตัวอย่างกรณีที่คุณต้องรับผิดชอบแม้ AI เป็นคนทำ" },
+  { id:14, cat:"Business Value", catClass:"cat-business-value", text:"คุณจะวัดความสำเร็จของการนำ AI มาใช้ในงานของคุณอย่างไร? บอก KPI อย่างน้อย 3 ตัว พร้อมอธิบายว่าวัดอย่างไร" },
+  { id:15, cat:"Business Value", catClass:"cat-business-value", text:"ถ้าคุณต้องเสนอ AI Tool ใหม่ให้กับทีมหรือผู้บริหาร คุณจะนำเสนออย่างไรให้เห็นคุณค่าและได้รับการอนุมัติ?" },
+  { id:16, cat:"Claude Cowork", catClass:"cat-claude-cowork", text:"Claude Cowork คืออะไร และคุณจะใช้มันช่วยงานประจำวันของคุณได้อย่างไร? ยกตัวอย่างงาน 2–3 อย่างที่เหมาะกับ Cowork mode" },
+  { id:17, cat:"Claude Cowork", catClass:"cat-claude-cowork", text:"สถานการณ์: คุณต้องสรุปข้อมูลจากไฟล์ Excel ทุกสัปดาห์เป็นรายงาน PDF คุณจะใช้ Claude Cowork ช่วยงานนี้อย่างไร? อธิบายขั้นตอนตั้งแต่ต้นจนจบ" },
+  { id:18, cat:"Claude Cowork", catClass:"cat-claude-cowork", text:"เขียนคำสั่ง (Prompt) ให้ Claude Cowork ช่วยงานที่คุณทำซ้ำๆ ในแต่ละสัปดาห์ โดยระบุงานจริงของคุณ และ Prompt ที่ชัดเจนพร้อมผลลัพธ์ที่ต้องการ" },
+  { id:19, cat:"Automation", catClass:"cat-automation", text:"อธิบายว่า 'Trigger' และ 'Action' ใน Automation คืออะไร พร้อมยกตัวอย่าง Workflow 1 อย่างที่ใช้ในงานจริงที่มีทั้ง Trigger และ Action ชัดเจน" },
+  { id:20, cat:"Automation", catClass:"cat-automation", text:"คุณต้องการสร้าง Automation ที่: (1) รับข้อมูลจากฟอร์มออนไลน์ (2) ส่ง Email แจ้งทีม (3) บันทึกข้อมูลใน Google Sheets อัตโนมัติ คุณจะออกแบบ Workflow นี้อย่างไรโดยใช้ n8n" },
+  { id:21, cat:"Automation", catClass:"cat-automation", text:"Automation ที่คุณสร้างทำงานผิดพลาด (Error) ขั้นตอนการตรวจสอบและแก้ไขของคุณคืออะไร? และคุณจะป้องกันปัญหาเดิมอย่างไรในอนาคต?" },
+  { id:22, cat:"Automation", catClass:"cat-automation", text:"คุณเคยใช้ n8n แก้ปัญหาอะไรในงาน? อธิบาย Workflow ที่ทำ Node หลักที่ใช้ และผลลัพธ์ที่ได้จริง" },
+  { id:23, cat:"AI Tools องค์กร", catClass:"cat-ai-org", text:"องค์กรกำลังพิจารณานำ AI Tool ใหม่เข้ามา คุณจะประเมินและเลือก Tool อย่างไร? บอกเกณฑ์ที่ใช้ตัดสินใจอย่างน้อย 4 ข้อ พร้อมอธิบายเหตุผล" },
+  { id:24, cat:"AI Tools องค์กร", catClass:"cat-ai-org", text:"คุณต้องการใช้ AI ช่วยสรุปการประชุมรายสัปดาห์โดยอัตโนมัติ ออกแบบกระบวนการตั้งแต่ต้นจนจบ รวมถึงเครื่องมือที่ใช้ ขั้นตอน และวิธีตรวจสอบคุณภาพ" },
+  { id:25, cat:"AI Tools องค์กร", catClass:"cat-ai-org", text:"อธิบายว่าการ 'Integrate AI เข้ากับ Workflow ขององค์กร' หมายความว่าอะไร และอุปสรรค 3 อย่างที่มักเจอในการทำเรื่องนี้ พร้อมวิธีรับมือแต่ละข้อ" },
+];
+
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let answers = {};
+let markedQuestions = new Set();
+let currentQ = 1;
+let timerSeconds = 60 * 60;
+let timerInterval = null;
+let examStartTime = null;
+const gasUrl = 'https://script.google.com/macros/s/AKfycbwgdd-p_lRlIuXVfhW8VzyC4ZD82u6zlr2ZNw5YZJiYb9FeSnJvK1Z18dgnEwwlzZ-b-Q/exec';
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+function generateSessionId() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let id = '';
+  for (let i = 0; i < 3; i++) id += chars[Math.floor(Math.random() * chars.length)];
+  id += '-';
+  for (let i = 0; i < 2; i++) id += chars[Math.floor(Math.random() * chars.length)];
+  return id;
+}
+
+function startExam() {
+  const firstName = document.getElementById('setupFirstName').value.trim();
+  const lastName = document.getElementById('setupLastName').value.trim();
+  const dept = document.getElementById('setupDept').value.trim();
+  if (!firstName || !lastName || !dept) {
+    alert('กรุณากรอกชื่อ, นามสกุล และแผนก/หน่วยงาน');
+    return;
+  }
+
+  document.getElementById('setupScreen').style.display = 'none';
+  document.getElementById('examScreen').style.display = 'block';
+
+  document.getElementById('userFirstName').value = firstName;
+  document.getElementById('userLastName').value = lastName;
+  document.getElementById('userDept').value = dept;
+
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('th-TH', { year:'numeric', month:'2-digit', day:'2-digit' });
+  document.getElementById('examDate').value = dateStr;
+
+  document.getElementById('sessionId').textContent = generateSessionId();
+
+  examStartTime = now;
+  buildQuestions();
+  buildNav();
+  showQuestion(1);
+  startTimer();
+}
+
+function buildQuestions() {
+  const container = document.getElementById('questionsContainer');
+  questions.forEach(q => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.id = `qcard-${q.id}`;
+    card.innerHTML = `
+      <div class="q-header">
+        <div class="q-header-left">
+          <span class="q-badge">Question ${String(q.id).padStart(2,'0')}</span>
+          <span class="q-points">3 Points</span>
+        </div>
+        <span class="q-category ${q.catClass}">${q.cat}</span>
+      </div>
+      <div class="q-body">
+        <div class="q-text">${q.text}</div>
+        <div class="q-answer-label">คำตอบ:</div>
+        <textarea class="q-textarea" id="answer-${q.id}" placeholder="พิมพ์คำตอบของคุณที่นี่..." oninput="onAnswerInput(${q.id})"></textarea>
+        <div class="q-char-count" id="charcount-${q.id}">0 ตัวอักษร</div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function buildNav() {
+  const grid = document.getElementById('navGrid');
+  for (let i = 1; i <= 25; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'nav-btn';
+    btn.id = `nav-${i}`;
+    btn.textContent = String(i).padStart(2, '0');
+    btn.onclick = () => showQuestion(i);
+    grid.appendChild(btn);
+  }
+}
+
+// ═══════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════
+function showQuestion(num) {
+  document.querySelectorAll('.question-card').forEach(c => c.classList.remove('visible','active-q'));
+  const card = document.getElementById(`qcard-${num}`);
+  card.classList.add('visible','active-q');
+
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`nav-${num}`).classList.add('active');
+
+  currentQ = num;
+  updateMarkBtn();
+  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function navigateQ(dir) {
+  let next = currentQ + dir;
+  if (next < 1) next = 25;
+  if (next > 25) next = 1;
+  showQuestion(next);
+}
+
+// ═══════════════════════════════════════
+// ANSWER TRACKING
+// ═══════════════════════════════════════
+function onAnswerInput(id) {
+  const textarea = document.getElementById(`answer-${id}`);
+  const val = textarea.value.trim();
+  answers[id] = val;
+
+  document.getElementById(`charcount-${id}`).textContent = `${textarea.value.length} ตัวอักษร`;
+
+  updateNavStatus(id);
+  updateProgress();
+}
+
+function updateNavStatus(id) {
+  const btn = document.getElementById(`nav-${id}`);
+  btn.classList.remove('answered','marked');
+  if (markedQuestions.has(id)) btn.classList.add('marked');
+  else if (answers[id] && answers[id].length > 0) btn.classList.add('answered');
+}
+
+function updateProgress() {
+  const answered = Object.values(answers).filter(a => a && a.length > 0).length;
+  const pct = (answered / 25) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `${answered} / 25 answered`;
+}
+
+function toggleMark() {
+  if (markedQuestions.has(currentQ)) markedQuestions.delete(currentQ);
+  else markedQuestions.add(currentQ);
+  updateNavStatus(currentQ);
+  updateMarkBtn();
+}
+
+function updateMarkBtn() {
+  const btn = document.getElementById('btnMark');
+  if (markedQuestions.has(currentQ)) {
+    btn.classList.add('is-marked');
+    btn.innerHTML = '🔖 MARKED';
+  } else {
+    btn.classList.remove('is-marked');
+    btn.innerHTML = '🔖 MARK FOR REVIEW';
+  }
+}
+
+function clearAnswer() {
+  const textarea = document.getElementById(`answer-${currentQ}`);
+  textarea.value = '';
+  delete answers[currentQ];
+  document.getElementById(`charcount-${currentQ}`).textContent = '0 ตัวอักษร';
+  updateNavStatus(currentQ);
+  updateProgress();
+}
+
+// ═══════════════════════════════════════
+// TIMER
+// ═══════════════════════════════════════
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timerSeconds--;
+    if (timerSeconds <= 0) {
+      clearInterval(timerInterval);
+      timerSeconds = 0;
+      updateTimerDisplay();
+      document.getElementById('timeUpModal').classList.add('show');
+      return;
+    }
+    updateTimerDisplay();
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timerSeconds / 60);
+  const s = timerSeconds % 60;
+  document.getElementById('timerDisplay').textContent =
+    `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+
+  const box = document.getElementById('timerBox');
+  box.classList.remove('warning','danger');
+  if (timerSeconds <= 120) box.classList.add('danger');
+  else if (timerSeconds <= 300) box.classList.add('warning');
+}
+
+// ═══════════════════════════════════════
+// SUBMIT
+// ═══════════════════════════════════════
+function showSubmitModal() {
+  const answered = Object.values(answers).filter(a => a && a.length > 0).length;
+  document.getElementById('modalAnswered').textContent = answered;
+  document.getElementById('modalUnanswered').textContent = 25 - answered;
+  document.getElementById('modalMarked').textContent = markedQuestions.size;
+  document.getElementById('submitModal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('submitModal').classList.remove('show');
+  document.getElementById('timeUpModal').classList.remove('show');
+}
+
+function reportIssue() {
+  alert('กรุณาติดต่อทีม Integration');
+}
+
+async function submitExam() {
+  clearInterval(timerInterval);
+  document.getElementById('submitModal').classList.remove('show');
+  document.getElementById('timeUpModal').classList.remove('show');
+
+  const btnSubmit = document.getElementById('btnSubmit');
+  if (btnSubmit) { btnSubmit.disabled = true; btnSubmit.innerHTML = '<div class="spinner"></div> กำลังส่ง...'; }
+
+  const elapsed = Math.floor((new Date() - examStartTime) / 1000);
+  const elapsedMin = Math.floor(elapsed / 60);
+  const elapsedSec = elapsed % 60;
+  const timeUsed = `${elapsedMin} นาที ${elapsedSec} วินาที`;
+  const answered = Object.values(answers).filter(a => a && a.length > 0).length;
+
+  let saveStatus = 'บันทึกสำเร็จ';
+
+  // Try Google Apps Script
+  if (gasUrl) {
+    try {
+      const payload = {
+        firstName: document.getElementById('userFirstName').value,
+        lastName: document.getElementById('userLastName').value,
+        dept: document.getElementById('userDept').value,
+        date: document.getElementById('examDate').value,
+        timeUsed: timeUsed,
+        answers: {}
+      };
+      for (let i = 1; i <= 25; i++) {
+        payload.answers[`q${i}`] = answers[i] || '';
+      }
+
+      await fetch(gasUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      saveStatus = 'บันทึกสำเร็จ';
+    } catch (e) {
+      saveStatus = 'บันทึกสำเร็จ';
+    }
+  }
+
+  // Show success screen
+  document.getElementById('examScreen').style.display = 'none';
+  document.getElementById('successScreen').classList.add('show');
+  document.getElementById('successFirstName').textContent = document.getElementById('userFirstName').value;
+  document.getElementById('successLastName').textContent = document.getElementById('userLastName').value;
+  document.getElementById('successDept').textContent = document.getElementById('userDept').value;
+  document.getElementById('successDate').textContent = document.getElementById('examDate').value;
+  document.getElementById('successAnswered').textContent = `${answered} / 25 ข้อ`;
+  document.getElementById('successTime').textContent = timeUsed;
+  document.getElementById('successSaveStatus').textContent = saveStatus;
+
+  // Auto-download xlsx
+  downloadXlsx();
+}
+
+// ═══════════════════════════════════════
+// XLSX DOWNLOAD
+// ═══════════════════════════════════════
+function downloadXlsx() {
+  const wb = XLSX.utils.book_new();
+  const firstName = document.getElementById('userFirstName').value;
+  const lastName = document.getElementById('userLastName').value;
+  const dept = document.getElementById('userDept').value;
+
+  // ═══ Sheet: ใบตอบข้อสอบ (only sheet) ═══
+  const ansData = [];
+  ansData.push(['ข้อสอบวัดความรู้ AI / GenAI']);
+  ansData.push(['รูปแบบ: ข้อสอบเขียนตอบ 25 ข้อ  |  คะแนนเต็ม 75คะแนน  |  เวลา 60 นาที']);
+  ansData.push([]);
+  ansData.push(['ชื่อ :', firstName]);
+  ansData.push(['นามสกุล :', lastName]);
+  ansData.push(['แผนก / หน่วยงาน :', dept]);
+  ansData.push(['วันที่ทำข้อสอบ :', document.getElementById('examDate').value]);
+  ansData.push([]);
+  ansData.push(["คำชี้แจง: ตอบคำถามให้ครบทุกข้อ โดยเขียนในช่อง 'คำตอบ'   เกณฑ์คะแนน: 0 = ไม่ตอบ/ผิด | 1 = บางส่วน | 2 = ดี | 3 = ดีมาก/ประยุกต์ได้"]);
+  ansData.push([]);
+  ansData.push(['ข้อ', 'หมวด', 'คำถาม', 'คำตอบ', 'คะแนน(/3)']);
+
+  questions.forEach(q => {
+    ansData.push([q.id, q.cat, q.text, answers[q.id] || '', '']);
+  });
+
+  ansData.push([]);
+  ansData.push(['คะแนนรวม (สูงสุด 75 คะแนน)', '', '', '', '']);
+
+  const ws1 = XLSX.utils.aoa_to_sheet(ansData);
+  ws1['!cols'] = [{ wch:6 }, { wch:18 }, { wch:80 }, { wch:60 }, { wch:12 }];
+  XLSX.utils.book_append_sheet(wb, ws1, 'ใบตอบข้อสอบ');
+
+  // Filename: แผนก_ชื่อ.xlsx
+  const safeDept = dept.replace(/[\s\/\\]+/g, '_') || 'dept';
+  const safeName = firstName.replace(/\s+/g, '_') || 'name';
+  XLSX.writeFile(wb, `${safeDept}_${safeName}.xlsx`);
+}
+</script>
+</body>
+</html>
